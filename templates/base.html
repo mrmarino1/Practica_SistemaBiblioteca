@@ -20,16 +20,17 @@
           <li class="nav-item">
             <a class="nav-link {% if pagina_activa == 'inicio' %}active{% endif %}" href="{{ url_for('vista_inicio') }}">Inicio</a>
           </li>
-          <li class="nav-item">
+          <li class="nav-item" id="nav-item-libros">
             <a class="nav-link {% if pagina_activa == 'libros' %}active{% endif %}" href="{{ url_for('vista_libros') }}">Libros</a>
           </li>
-          <li class="nav-item">
+          <li class="nav-item" id="nav-item-prestamos">
             <a class="nav-link {% if pagina_activa == 'prestamos' %}active{% endif %}" href="{{ url_for('vista_prestamos') }}">Préstamos</a>
           </li>
-          <li class="nav-item">
+          <li class="nav-item d-none" id="nav-item-usuarios">
             <a class="nav-link {% if pagina_activa == 'usuarios' %}active{% endif %}" href="{{ url_for('vista_usuarios') }}">Usuarios</a>
           </li>
         </ul>
+        <span id="badge-rol" class="badge bg-secondary me-2 d-none"></span>
         <button id="btn-logout" class="btn btn-outline-light btn-sm d-none" type="button">Cerrar sesión</button>
       </div>
     </div>

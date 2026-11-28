@@ -1,9 +1,9 @@
 import os
-from datetime import datetime
+from functools import wraps
 from dotenv import load_dotenv
 from flask import Flask, request, jsonify, render_template
 from flask_mysqldb import MySQL
-from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt, get_jwt_identity
+from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt
 from werkzeug.security import check_password_hash, generate_password_hash
 
 
@@ -23,6 +23,20 @@ app.config['JWT_SECRET_KEY'] = os.environ['JWT_SECRET']
 
 mysql = MySQL(app)
 jwt = JWTManager(app)
+
+
+def roles_requeridos(*roles_permitidos):
+    def decorador(fn):
+        @wraps(fn)
+        @jwt_required()
+        def wrapper(*args, **kwargs):
+            claims = get_jwt()
+            rol = claims.get('rol')
+            if rol not in roles_permitidos:
+                return jsonify({"error": "No tienes permiso para esta acción"}), 403
+            return fn(*args, **kwargs)
+        return wrapper
+    return decorador
 
 
 @app.route('/')
@@ -70,11 +84,15 @@ def login():
 
 
 @app.route('/api/usuarios', methods=['POST'])
+@roles_requeridos('admin')
 def registrar_usuario():
     datos = request.get_json(silent=True) or {}
     username = datos.get('username')
     password = datos.get('password')
-    rol = datos.get('rol', 'usuario')
+    rol = datos.get('rol', 'estudiante')
+
+    if rol not in ('admin', 'operador', 'estudiante'):
+        return jsonify({"error": "Rol inválido"}), 400
 
     if not username or not password:
         return jsonify({"error": "Usuario y contraseña requeridos"}), 400
@@ -113,7 +131,7 @@ def listar_libro(id):
 
 
 @app.route('/api/libros', methods=['POST'])
-@jwt_required()
+@roles_requeridos('admin', 'operador')
 def registrar_libro():
     datos = request.get_json(silent=True) or {}
     titulo = datos.get('titulo')
@@ -132,7 +150,7 @@ def registrar_libro():
 
 
 @app.route('/api/libros/<int:id>', methods=['PUT'])
-@jwt_required()
+@roles_requeridos('admin')
 def modificar_libro(id):
     datos = request.get_json(silent=True) or {}
     titulo = datos.get('titulo')
@@ -151,7 +169,7 @@ def modificar_libro(id):
 
 
 @app.route('/api/libros/<int:id>', methods=['DELETE'])
-@jwt_required()
+@roles_requeridos('admin')
 def eliminar_libro(id):
     cursor = mysql.connection.cursor()
     cursor.execute("SELECT count(*) as total FROM prestamos WHERE libro_id = %s", (id,))
@@ -167,6 +185,7 @@ def eliminar_libro(id):
 
 
 @app.route('/api/prestamos', methods=['GET'])
+@jwt_required()
 def listar_prestamos():
     cursor = mysql.connection.cursor()
     cursor.execute("SELECT * FROM prestamos")
@@ -176,6 +195,7 @@ def listar_prestamos():
 
 
 @app.route('/api/prestamos/<int:id>', methods=['GET'])
+@jwt_required()
 def listar_prestamo(id):
     cursor = mysql.connection.cursor()
     cursor.execute("SELECT * FROM prestamos WHERE id = %s", (id,))
@@ -187,7 +207,7 @@ def listar_prestamo(id):
 
 
 @app.route('/api/prestamos', methods=['POST'])
-@jwt_required()
+@roles_requeridos('admin', 'operador', 'estudiante')
 def registrar_prestamo():
     datos = request.get_json(silent=True) or {}
     libro_id = datos.get('libro_id')
@@ -212,7 +232,7 @@ def registrar_prestamo():
 
 
 @app.route('/api/prestamos/<int:id>', methods=['PUT'])
-@jwt_required()
+@roles_requeridos('admin', 'operador')
 def modificar_prestamo(id):
     datos = request.get_json(silent=True) or {}
     libro_id = datos.get('libro_id')
@@ -233,7 +253,7 @@ def modificar_prestamo(id):
 
 
 @app.route('/api/prestamos/<int:id>/devolver', methods=['PUT'])
-@jwt_required()
+@roles_requeridos('admin', 'operador')
 def devolver_prestamo(id):
     cursor = mysql.connection.cursor()
     cursor.execute("SELECT * FROM prestamos WHERE id = %s", (id,))
@@ -258,7 +278,7 @@ def devolver_prestamo(id):
 
 
 @app.route('/api/prestamos/<int:id>', methods=['DELETE'])
-@jwt_required()
+@roles_requeridos('admin')
 def eliminar_prestamo(id):
     cursor = mysql.connection.cursor()
     cursor.execute("DELETE FROM prestamos WHERE id = %s", (id,))

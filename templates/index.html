@@ -3,33 +3,58 @@
 {% block title %}Inicio - Biblioteca{% endblock %}
 
 {% block content %}
-<div class="p-4 mb-4 bg-white card">
-  <h2 class="mb-2">Sistema de Biblioteca</h2>
-  <p class="text-muted mb-0">Gestiona libros, préstamos y accesos con autenticación JWT.</p>
-</div>
-
 <div class="row g-4">
-  <div class="col-md-4">
-    <div class="card p-3 h-100">
-      <h5 class="card-title">Libros</h5>
-      <p class="card-text text-muted">Ver todos los libros, buscar por ID, agregar, modificar o eliminar.</p>
-      <a href="{{ url_for('vista_libros') }}" class="btn btn-primary mt-auto">Ir a Libros</a>
+  <div class="col-md-5">
+    <div class="card p-3" id="div-login">
+      <h5 class="card-title mb-3">Iniciar sesión</h5>
+      <form id="form-login">
+        <div class="mb-3">
+          <label for="login-username" class="form-label">Usuario</label>
+          <input type="text" class="form-control" id="login-username" required>
+        </div>
+        <div class="mb-3">
+          <label for="login-password" class="form-label">Contraseña</label>
+          <input type="password" class="form-control" id="login-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Ingresar</button>
+      </form>
+      <div id="estado-sesion" class="mt-3 small text-muted">No has iniciado sesión.</div>
     </div>
   </div>
 
-  <div class="col-md-4">
-    <div class="card p-3 h-100">
-      <h5 class="card-title">Préstamos</h5>
-      <p class="card-text text-muted">Registrar préstamos, buscar por ID, modificar, devolver o eliminar.</p>
-      <a href="{{ url_for('vista_prestamos') }}" class="btn btn-primary mt-auto">Ir a Préstamos</a>
+  <div class="col-md-7">
+    <div class="p-4 mb-4 bg-white card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="mb-0">Sistema de Biblioteca</h2>
+        <span id="estado-api" class="badge bg-secondary">Comprobando API...</span>
+      </div>
+      <p class="text-muted mb-0">Acceso según rol: admin, operador o estudiante.</p>
     </div>
-  </div>
 
-  <div class="col-md-4">
-    <div class="card p-3 h-100">
-      <h5 class="card-title">Usuarios</h5>
-      <p class="card-text text-muted">Iniciar sesión para obtener el token JWT o registrar usuarios.</p>
-      <a href="{{ url_for('vista_usuarios') }}" class="btn btn-primary mt-auto">Ir a Usuarios</a>
+    <div class="row g-3">
+      <div class="col-md-6" id="card-acceso-libros">
+        <div class="card p-3 h-100">
+          <h5 class="card-title">Libros</h5>
+          <p class="card-text text-muted">Consulta y gestión de libros.</p>
+          <a href="{{ url_for('vista_libros') }}" class="btn btn-primary mt-auto">Ir a Libros</a>
+        </div>
+      </div>
+
+      <div class="col-md-6" id="card-acceso-prestamos">
+        <div class="card p-3 h-100">
+          <h5 class="card-title">Préstamos</h5>
+          <p class="card-text text-muted">Registro, devolución y control de préstamos.</p>
+          <a href="{{ url_for('vista_prestamos') }}" class="btn btn-primary mt-auto">Ir a Préstamos</a>
+        </div>
+      </div>
+
+      <div class="col-md-12 d-none" id="card-acceso-usuarios">
+        <div class="card p-3">
+          <h5 class="card-title">Usuarios</h5>
+          <p class="card-text text-muted">Crear cuentas de tipo admin, operador o estudiante.</p>
+          <a href="{{ url_for('vista_usuarios') }}" class="btn btn-dark">Ir a Usuarios</a>
+        </div>
+      </div>
     </div>
   </div>
 </div>
