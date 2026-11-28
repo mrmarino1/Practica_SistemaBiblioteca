@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}Inicio - Biblioteca{% endblock %}
+
+{% block content %}
+<div class="p-4 mb-4 bg-white card">
+  <h2 class="mb-2">Sistema de Biblioteca</h2>
+  <p class="text-muted mb-0">Gestiona libros, préstamos y accesos con autenticación JWT.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="card p-3 h-100">
+      <h5 class="card-title">Libros</h5>
+      <p class="card-text text-muted">Ver todos los libros, buscar por ID, agregar, modificar o eliminar.</p>
+      <a href="{{ url_for('vista_libros') }}" class="btn btn-primary mt-auto">Ir a Libros</a>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card p-3 h-100">
+      <h5 class="card-title">Préstamos</h5>
+      <p class="card-text text-muted">Registrar préstamos, buscar por ID, modificar, devolver o eliminar.</p>
+      <a href="{{ url_for('vista_prestamos') }}" class="btn btn-primary mt-auto">Ir a Préstamos</a>
+    </div>
+  </div>
+
+  <div class="col-md-4">
+    <div class="card p-3 h-100">
+      <h5 class="card-title">Usuarios</h5>
+      <p class="card-text text-muted">Iniciar sesión para obtener el token JWT o registrar usuarios.</p>
+      <a href="{{ url_for('vista_usuarios') }}" class="btn btn-primary mt-auto">Ir a Usuarios</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

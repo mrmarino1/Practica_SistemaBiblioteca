@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}Libros - Biblioteca{% endblock %}
+
+{% block content %}
+<h2 class="mb-4">Gestión de Libros</h2>
+
+<div class="row g-4">
+  <div class="col-md-5">
+    <div class="card p-3 mb-4" id="div-agregar-libro">
+      <h5 class="card-title mb-3">Agregar libro</h5>
+      <form id="form-agregar-libro">
+        <div class="mb-3">
+          <label for="add-titulo" class="form-label">Título</label>
+          <input type="text" class="form-control" id="add-titulo" required>
+        </div>
+        <div class="mb-3">
+          <label for="add-autor" class="form-label">Autor</label>
+          <input type="text" class="form-control" id="add-autor" required>
+        </div>
+        <div class="mb-3">
+          <label for="add-stock" class="form-label">Stock</label>
+          <input type="number" class="form-control" id="add-stock" min="0" required>
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Guardar libro</button>
+      </form>
+    </div>
+
+    <div class="card p-3" id="div-libro-id">
+      <h5 class="card-title mb-3">Buscar, modificar o eliminar por ID</h5>
+      <div class="input-group mb-3">
+        <input type="number" class="form-control" id="buscar-libro-id" placeholder="ID del libro" min="1">
+        <button class="btn btn-dark" type="button" id="btn-buscar-libro">Buscar</button>
+      </div>
+
+      <form id="form-editar-libro" class="d-none">
+        <div class="mb-3">
+          <label for="edit-titulo" class="form-label">Título</label>
+          <input type="text" class="form-control" id="edit-titulo" required>
+        </div>
+        <div class="mb-3">
+          <label for="edit-autor" class="form-label">Autor</label>
+          <input type="text" class="form-control" id="edit-autor" required>
+        </div>
+        <div class="mb-3">
+          <label for="edit-stock" class="form-label">Stock</label>
+          <input type="number" class="form-control" id="edit-stock" min="0" required>
+        </div>
+        <div class="d-flex gap-2">
+          <button type="submit" class="btn btn-success flex-fill">Modificar</button>
+          <button type="button" class="btn btn-danger" id="btn-eliminar-libro">Eliminar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-7">
+    <div class="card p-3" id="div-todos-libros">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="card-title mb-0">Todos los libros</h5>
+        <button class="btn btn-outline-secondary btn-sm" type="button" id="btn-refrescar-libros">Actualizar</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Título</th>
+              <th>Autor</th>
+              <th>Stock</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-libros"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

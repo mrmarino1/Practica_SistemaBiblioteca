@@ -1,9 +1,10 @@
 import os
+from datetime import datetime
 from dotenv import load_dotenv
-from flask import Flask,request,jsonify,render_template
+from flask import Flask, request, jsonify, render_template
 from flask_mysqldb import MySQL
-from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt
-from werkzeug.security import check_password_hash
+from flask_jwt_extended import JWTManager, create_access_token, jwt_required, get_jwt, get_jwt_identity
+from werkzeug.security import check_password_hash, generate_password_hash
 
 
 load_dotenv(override=True)
@@ -13,7 +14,7 @@ app = Flask(__name__)
 
 
 app.config['MYSQL_HOST'] = os.environ['DB_HOST']
-app.config['MYSQL_USER']= os.environ['DB_USER']
+app.config['MYSQL_USER'] = os.environ['DB_USER']
 app.config['MYSQL_PASSWORD'] = os.environ['DB_PASSWORD']
 app.config['MYSQL_DB'] = os.environ['DB_NAME']
 app.config['MYSQL_CURSORCLASS'] = 'DictCursor'
@@ -25,29 +26,85 @@ jwt = JWTManager(app)
 
 
 @app.route('/')
-def inicio():
-    return jsonify({"mensaje": "API Biblioteca funcionando"})
+def vista_inicio():
+    return render_template('index.html', pagina_activa='inicio')
 
 
-# region TODO para LIBROS
+@app.route('/libros')
+def vista_libros():
+    return render_template('libros.html', pagina_activa='libros')
 
-# GET /api/libros           para listar los libros
-@app.route('/api/libros', methods = ['GET'])
+
+@app.route('/prestamos')
+def vista_prestamos():
+    return render_template('prestamos.html', pagina_activa='prestamos')
+
+
+@app.route('/usuarios')
+def vista_usuarios():
+    return render_template('usuarios.html', pagina_activa='usuarios')
+
+
+@app.route('/api/login', methods=['POST'])
+def login():
+    datos = request.get_json(silent=True) or {}
+    username = datos.get('username')
+    password = datos.get('password')
+
+    if not username or not password:
+        return jsonify({"error": "Usuario y contraseña requeridos"}), 400
+
+    cursor = mysql.connection.cursor()
+    cursor.execute("SELECT * FROM usuario WHERE username = %s AND activo = TRUE", (username,))
+    user = cursor.fetchone()
+    cursor.close()
+
+    if not user or not check_password_hash(user['password_hash'], password):
+        return jsonify({"error": "Credenciales inválidas"}), 401
+
+    token = create_access_token(
+        identity=str(user['id_usuario']),
+        additional_claims={"username": user['username'], "rol": user['rol']}
+    )
+    return jsonify({"access_token": token, "username": user['username'], "rol": user['rol']}), 200
+
+
+@app.route('/api/usuarios', methods=['POST'])
+def registrar_usuario():
+    datos = request.get_json(silent=True) or {}
+    username = datos.get('username')
+    password = datos.get('password')
+    rol = datos.get('rol', 'usuario')
+
+    if not username or not password:
+        return jsonify({"error": "Usuario y contraseña requeridos"}), 400
+
+    password_hash = generate_password_hash(password)
+
+    cursor = mysql.connection.cursor()
+    cursor.execute(
+        "INSERT INTO usuario (username, password_hash, rol) VALUES (%s, %s, %s)",
+        (username, password_hash, rol)
+    )
+    mysql.connection.commit()
+    cursor.close()
+
+    return jsonify({"mensaje": "Usuario registrado"}), 201
+
+
+@app.route('/api/libros', methods=['GET'])
 def listar_libros():
     cursor = mysql.connection.cursor()
-    sql = "SELECT * FROM libros"
-    cursor.execute(sql)
+    cursor.execute("SELECT * FROM libros")
     libros = cursor.fetchall()
     cursor.close()
     return jsonify(libros)
 
 
-# GET /api/libros/<id>      para listar un libro con id
-@app.route('/api/libros/<int:id>', methods = ['GET'])
+@app.route('/api/libros/<int:id>', methods=['GET'])
 def listar_libro(id):
     cursor = mysql.connection.cursor()
-    sql = "SELECT * FROM libros WHERE id = %s"
-    cursor.execute(sql, (id,))
+    cursor.execute("SELECT * FROM libros WHERE id = %s", (id,))
     libro = cursor.fetchone()
     cursor.close()
     if libro is None:
@@ -55,141 +112,160 @@ def listar_libro(id):
     return jsonify(libro)
 
 
-# POST /api/libros          para registrar un libro
 @app.route('/api/libros', methods=['POST'])
-def registrar_libro():  
-
-    datos = request.get_json(silent=True)
-
+@jwt_required()
+def registrar_libro():
+    datos = request.get_json(silent=True) or {}
     titulo = datos.get('titulo')
     autor = datos.get('autor')
     stock = datos.get('stock')
-    
+
     cursor = mysql.connection.cursor()
-    sql = "INSERT INTO libros (titulo, autor, stock) VALUES (%s, %s, %s)"
-    cursor.execute(sql, (titulo, autor, stock,))
+    cursor.execute(
+        "INSERT INTO libros (titulo, autor, stock) VALUES (%s, %s, %s)",
+        (titulo, autor, stock)
+    )
     mysql.connection.commit()
     cursor.close()
 
-    return jsonify({"mensaje": "Libro registrado"}),201
+    return jsonify({"mensaje": "Libro registrado"}), 201
 
 
-# PUT /api/libros/<id>      para modificar un libro con id
-@app.route('/api/libros/<int:id>', methods = ['PUT'])
+@app.route('/api/libros/<int:id>', methods=['PUT'])
+@jwt_required()
 def modificar_libro(id):
-    datos = request.get_json(silent=True)
-
+    datos = request.get_json(silent=True) or {}
     titulo = datos.get('titulo')
     autor = datos.get('autor')
     stock = datos.get('stock')
 
     cursor = mysql.connection.cursor()
-    sql = "UPDATE libros SET titulo = %s, autor = %s, stock = %s WHERE id = %s"
-    cursor.execute(sql, (titulo, autor, stock, id))
+    cursor.execute(
+        "UPDATE libros SET titulo = %s, autor = %s, stock = %s WHERE id = %s",
+        (titulo, autor, stock, id)
+    )
     mysql.connection.commit()
     cursor.close()
 
-    return jsonify({"mensaje": "libro modificado", "id": id}),200
+    return jsonify({"mensaje": "libro modificado", "id": id}), 200
 
 
-# DELETE /api/libros/id     para eliminar un libro con id
-@app.route('/api/libros/<int:id>', methods = ['DELETE'])
+@app.route('/api/libros/<int:id>', methods=['DELETE'])
+@jwt_required()
 def eliminar_libro(id):
-    #verificar si el libro tiene prestamos
-    sql = "SELECT count(*) as total FROM prestamos WHERE libro_id = %s"
     cursor = mysql.connection.cursor()
-    cursor.execute(sql, (id,))
-
+    cursor.execute("SELECT count(*) as total FROM prestamos WHERE libro_id = %s", (id,))
     resultado = cursor.fetchone()
     if resultado['total'] > 0:
-        return jsonify({"error": "no se puede eliminar el libro"}),400
+        cursor.close()
+        return jsonify({"error": "No se puede eliminar el libro"}), 400
 
-    sql = "DELETE FROM libros WHERE id = %s"
-    cursor.execute(sql, (id,))
+    cursor.execute("DELETE FROM libros WHERE id = %s", (id,))
     mysql.connection.commit()
     cursor.close()
-    return jsonify({"mensaje": "Libro eliminado", "id":id}),200
+    return jsonify({"mensaje": "Libro eliminado", "id": id}), 200
 
 
-# endregion
-
-# region TODO para prestamos
-
-# GET /api/prestamos        para listar los prestamos
-@app.route('/api/prestamos', methods = ['GET'])
+@app.route('/api/prestamos', methods=['GET'])
 def listar_prestamos():
     cursor = mysql.connection.cursor()
-    sql = "SELECT * FROM prestamos"
-    cursor.execute(sql)
+    cursor.execute("SELECT * FROM prestamos")
     prestamos = cursor.fetchall()
     cursor.close()
     return jsonify(prestamos)
 
-# GET /api/prestamos/<id>   para listar un prestamo con id
-@app.route('/api/prestamos/<int:id>', methods = ['GET'])
+
+@app.route('/api/prestamos/<int:id>', methods=['GET'])
 def listar_prestamo(id):
     cursor = mysql.connection.cursor()
-    sql = "SELECT * FROM prestamos WHERE id = %s"
-    cursor.execute(sql, (id,))
+    cursor.execute("SELECT * FROM prestamos WHERE id = %s", (id,))
     prestamo = cursor.fetchone()
     cursor.close()
     if prestamo is None:
-        return jsonify({"Error": "Prestamo no encontrado"}),404
+        return jsonify({"Error": "Prestamo no encontrado"}), 404
     return jsonify(prestamo)
 
 
-# POST /api/prestamos       para registrar un prestamo
 @app.route('/api/prestamos', methods=['POST'])
+@jwt_required()
 def registrar_prestamo():
-
-    datos = request.get_json(silent=True)
-
+    datos = request.get_json(silent=True) or {}
     libro_id = datos.get('libro_id')
     estudiante = datos.get('estudiante')
 
     cursor = mysql.connection.cursor()
-    sql = "INSERT INTO prestamos (libro_id, estudiante, fecha_prestamo) VALUES (%s, %s, NOW())"
-    cursor.execute(sql, (libro_id, estudiante,))
+    cursor.execute("SELECT stock FROM libros WHERE id = %s", (libro_id,))
+    libro = cursor.fetchone()
+    if not libro or libro['stock'] <= 0:
+        cursor.close()
+        return jsonify({"error": "Libro sin stock disponible"}), 400
+
+    cursor.execute(
+        "INSERT INTO prestamos (libro_id, estudiante, fecha_prestamo) VALUES (%s, %s, NOW())",
+        (libro_id, estudiante)
+    )
+    cursor.execute("UPDATE libros SET stock = stock - 1 WHERE id = %s", (libro_id,))
     mysql.connection.commit()
     cursor.close()
 
-    return jsonify({"mensaje": "Prestamo Registrado"}),201
+    return jsonify({"mensaje": "Prestamo Registrado"}), 201
 
 
-# PUT /api/prestamos/<id>    para modificar un libro con id
-@app.route('/api/prestamos/<int:id>', methods = ['PUT'])
+@app.route('/api/prestamos/<int:id>', methods=['PUT'])
+@jwt_required()
 def modificar_prestamo(id):
-
-    datos = request.get_json(silent=True)
-
+    datos = request.get_json(silent=True) or {}
     libro_id = datos.get('libro_id')
     estudiante = datos.get('estudiante')
     fecha_prestamo = datos.get('fecha_prestamo')
     estado = datos.get('estado')
-    fecha_devolucion = datos.get('fecha_devolucion')
+    fecha_devolucion = datos.get('fecha_devolucion') or None
 
     cursor = mysql.connection.cursor()
-    sql = "UPDATE prestamos SET libro_id = %s, estudiante = %s, fecha_prestamo = %s, estado = %s, fecha_devolucion = %s WHERE id = %s"
-    cursor.execute(sql, (libro_id, estudiante, fecha_prestamo, estado, fecha_devolucion, id,))
+    cursor.execute(
+        "UPDATE prestamos SET libro_id = %s, estudiante = %s, fecha_prestamo = %s, estado = %s, fecha_devolucion = %s WHERE id = %s",
+        (libro_id, estudiante, fecha_prestamo, estado, fecha_devolucion, id)
+    )
     mysql.connection.commit()
     cursor.close()
 
-    return jsonify({"mensaje": "Prestamo modificado", "id":id}),200
+    return jsonify({"mensaje": "Prestamo modificado", "id": id}), 200
 
 
-# DELETE /api/prestamos/id  para eliminar un prestamo con id
-@app.route('/api/prestamos/<int:id>', methods = ['DELETE'])
+@app.route('/api/prestamos/<int:id>/devolver', methods=['PUT'])
+@jwt_required()
+def devolver_prestamo(id):
+    cursor = mysql.connection.cursor()
+    cursor.execute("SELECT * FROM prestamos WHERE id = %s", (id,))
+    prestamo = cursor.fetchone()
+    if not prestamo:
+        cursor.close()
+        return jsonify({"error": "Prestamo no encontrado"}), 404
+
+    if prestamo['estado'] == 'devuelto':
+        cursor.close()
+        return jsonify({"mensaje": "El préstamo ya fue devuelto"}), 200
+
+    cursor.execute(
+        "UPDATE prestamos SET estado = 'devuelto', fecha_devolucion = NOW() WHERE id = %s",
+        (id,)
+    )
+    cursor.execute("UPDATE libros SET stock = stock + 1 WHERE id = %s", (prestamo['libro_id'],))
+    mysql.connection.commit()
+    cursor.close()
+
+    return jsonify({"mensaje": "Préstamo devuelto", "id": id}), 200
+
+
+@app.route('/api/prestamos/<int:id>', methods=['DELETE'])
+@jwt_required()
 def eliminar_prestamo(id):
-
     cursor = mysql.connection.cursor()
-
-    sql = "DELETE FROM prestamos WHERE id = %s"
-    cursor.execute(sql, (id,))
+    cursor.execute("DELETE FROM prestamos WHERE id = %s", (id,))
     mysql.connection.commit()
     cursor.close()
-    return jsonify({"mensaje": "Prestamo eliminado", "id": id}),200
+    return jsonify({"mensaje": "Prestamo eliminado", "id": id}), 200
 
-# endregion
 
 if __name__ == '__main__':
     app.run(debug=True)
