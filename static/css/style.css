@@ -1,19 +1,132 @@
+:root {
+  --lila-pastel: #9b7ede;
+  --lila-profundo: #6f52b8;
+  --fondo-pastel: #f7f5fc;
+  --borde-pastel: #e4dcf7;
+  --menta-pastel: #52b79a;
+  --menta-oscuro: #358f75;
+  --menta-claro: #eaf7f2;
+  --texto-suave: #2b2438;
+}
+
 body {
   font-family: 'Poppins', sans-serif;
-  background-color: #f8f9fa;
+  background-color: var(--fondo-pastel);
+  color: var(--texto-suave);
+}
+
+.navbar {
+  background: linear-gradient(90deg, var(--lila-profundo), var(--lila-pastel)) !important;
+  box-shadow: 0 3px 12px rgba(111, 82, 184, 0.16);
 }
 
 .navbar-brand {
   font-weight: 600;
+  letter-spacing: 0.3px;
+  color: #ffffff !important;
 }
 
+.nav-link {
+  color: rgba(255, 255, 255, 0.86) !important;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.nav-link:hover,
 .nav-link.active {
   font-weight: 600;
   color: #ffffff !important;
-  border-bottom: 2px solid #0d6efd;
+  border-bottom: 2px solid #c9f2e4;
 }
 
 .card {
+  background-color: #ffffff;
+  border-radius: 14px;
+  border: 1px solid var(--borde-pastel);
+  box-shadow: 0 6px 18px rgba(155, 126, 222, 0.08);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgba(155, 126, 222, 0.13);
+}
+
+.btn-primary {
+  background-color: var(--lila-pastel);
+  border-color: var(--lila-pastel);
+  color: #ffffff;
+  border-radius: 8px;
+  transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: var(--lila-profundo);
+  border-color: var(--lila-profundo);
+  box-shadow: 0 4px 12px rgba(111, 82, 184, 0.25);
+}
+
+.btn-success {
+  background-color: var(--menta-pastel);
+  border-color: var(--menta-pastel);
+  color: #ffffff;
+}
+
+.btn-success:hover,
+.btn-success:focus {
+  background-color: var(--menta-oscuro);
+  border-color: var(--menta-oscuro);
+}
+
+.btn {
+  border-radius: 8px;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--menta-pastel);
+  box-shadow: 0 0 0 0.2rem rgba(82, 183, 154, 0.2);
+}
+
+.table thead th {
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--lila-profundo);
+  background-color: var(--menta-claro);
+  border-bottom-color: var(--borde-pastel);
+}
+
+.table tbody tr:hover {
+  background-color: #f4fbf8;
+}
+
+.badge.bg-secondary {
+  background-color: var(--lila-pastel) !important;
+}
+
+.toast-animado {
   border-radius: 10px;
-  border: 1px solid #e9ecef;
+  box-shadow: 0 10px 24px rgba(111, 82, 184, 0.2);
+}
+
+.card-entrada {
+  opacity: 0;
+  animation: aparecerSuave 0.35s ease forwards;
+}
+
+@keyframes aparecerSuave {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

@@ -1,4 +1,5 @@
 const API_URL = "";
+let librosCache = [];
 
 function getToken() {
     return localStorage.getItem("token");
@@ -27,84 +28,91 @@ function clearSesion() {
 }
 
 function aplicarPermisosUI() {
-  const token = getToken();
-  const rol = getRol();
-  const btnLogout = document.getElementById("btn-logout");
-  const badgeRol = document.getElementById("badge-rol");
-  const navUsuarios = document.getElementById("nav-item-usuarios");
-  const cardUsuarios = document.getElementById("card-acceso-usuarios");
+    const token = getToken();
+    const rol = getRol();
+    const btnLogout = document.getElementById("btn-logout");
+    const badgeRol = document.getElementById("badge-rol");
+    const navUsuarios = document.getElementById("nav-item-usuarios");
+    const cardUsuarios = document.getElementById("card-acceso-usuarios");
 
-  if (btnLogout) {
-    btnLogout.classList.toggle("d-none", !token);
-  }
-  if (badgeRol) {
-    if (token && rol) {
-      badgeRol.textContent = rol;
-      badgeRol.classList.remove("d-none");
-    } else {
-      badgeRol.classList.add("d-none");
+    if (btnLogout) {
+        btnLogout.classList.toggle("d-none", !token);
     }
-  }
-
-  const esAdmin = rol === "admin";
-  if (navUsuarios) navUsuarios.classList.toggle("d-none", !esAdmin);
-  if (cardUsuarios) cardUsuarios.classList.toggle("d-none", !esAdmin);
-
-  const divAgregarLibro = document.getElementById("div-agregar-libro");
-  const divLibroId = document.getElementById("div-libro-id");
-  const btnEliminarLibro = document.getElementById("btn-eliminar-libro");
-  const formEditarLibro = document.getElementById("form-editar-libro");
-
-  if (divAgregarLibro) {
-    divAgregarLibro.classList.toggle("d-none", !(rol === "admin" || rol === "operador"));
-  }
-  if (divLibroId) {
-    divLibroId.classList.toggle("d-none", !esAdmin);
-  }
-  if (btnEliminarLibro) {
-    btnEliminarLibro.classList.toggle("d-none", !esAdmin);
-  }
-  if (formEditarLibro && !esAdmin) {
-    formEditarLibro.classList.add("d-none");
-  }
-
-  const divAgregarPrestamo = document.getElementById("div-agregar-prestamo");
-  const divTodosPrestamos = document.getElementById("div-todos-prestamos");
-  const divPrestamoId = document.getElementById("div-prestamo-id");
-  const btnEliminarPrestamo = document.getElementById("btn-eliminar-prestamo");
-  const formEditarPrestamo = document.getElementById("form-editar-prestamo");
-
-  if (divAgregarPrestamo) {
-    divAgregarPrestamo.classList.remove("d-none");
-  }
-  if (divTodosPrestamos) {
-    divTodosPrestamos.classList.toggle("d-none", !token);
-  }
-  if (divPrestamoId) {
-    divPrestamoId.classList.toggle("d-none", !(rol === "admin" || rol === "operador"));
-  }
-  if (btnEliminarPrestamo) {
-    btnEliminarPrestamo.classList.toggle("d-none", !esAdmin);
-  }
-  if (formEditarPrestamo && rol !== "admin" && rol !== "operador") {
-    formEditarPrestamo.classList.add("d-none");
-  }
-
-  const avisoNoAdmin = document.getElementById("aviso-no-admin");
-  const divGestionUsuarios = document.getElementById("div-gestion-usuarios");
-  if (avisoNoAdmin && divGestionUsuarios) {
-    avisoNoAdmin.classList.toggle("d-none", esAdmin);
-    divGestionUsuarios.classList.toggle("d-none", !esAdmin);
-  }
-
-  const estado = document.getElementById("estado-sesion");
-  if (estado) {
-    if (token && rol) {
-      estado.textContent = `Sesión iniciada como ${getUsuario()} (${rol}).`;
-    } else {
-      estado.textContent = "No has iniciado sesión.";
+    if (badgeRol) {
+        if (token && rol) {
+            badgeRol.textContent = rol;
+            badgeRol.classList.remove("d-none");
+        } else {
+            badgeRol.classList.add("d-none");
+        }
     }
-  }
+
+    const esAdmin = rol === "admin";
+    if (navUsuarios) navUsuarios.classList.toggle("d-none", !esAdmin);
+    if (cardUsuarios) cardUsuarios.classList.toggle("d-none", !esAdmin);
+
+    const divAgregarLibro = document.getElementById("div-agregar-libro");
+    const divLibroId = document.getElementById("div-libro-id");
+    const btnEliminarLibro = document.getElementById("btn-eliminar-libro");
+    const formEditarLibro = document.getElementById("form-editar-libro");
+
+    if (divAgregarLibro) {
+        divAgregarLibro.classList.toggle("d-none", !(rol === "admin" || rol === "operador"));
+    }
+    if (divLibroId) {
+        divLibroId.classList.toggle("d-none", !esAdmin);
+    }
+    if (btnEliminarLibro) {
+        btnEliminarLibro.classList.toggle("d-none", !esAdmin);
+    }
+    if (formEditarLibro && !esAdmin) {
+        formEditarLibro.classList.add("d-none");
+    }
+
+    const divAgregarPrestamo = document.getElementById("div-agregar-prestamo");
+    const divTodosPrestamos = document.getElementById("div-todos-prestamos");
+    const divPrestamoId = document.getElementById("div-prestamo-id");
+    const btnEliminarPrestamo = document.getElementById("btn-eliminar-prestamo");
+    const formEditarPrestamo = document.getElementById("form-editar-prestamo");
+
+    if (divAgregarPrestamo) {
+        divAgregarPrestamo.classList.remove("d-none");
+    }
+    if (divTodosPrestamos) {
+        divTodosPrestamos.classList.toggle("d-none", !token);
+    }
+    if (divPrestamoId) {
+        divPrestamoId.classList.toggle("d-none", !(rol === "admin" || rol === "operador"));
+    }
+    if (btnEliminarPrestamo) {
+        btnEliminarPrestamo.classList.toggle("d-none", !esAdmin);
+    }
+    if (formEditarPrestamo && rol !== "admin" && rol !== "operador") {
+        formEditarPrestamo.classList.add("d-none");
+    }
+
+    const avisoNoAdmin = document.getElementById("aviso-no-admin");
+    const divGestionUsuarios = document.getElementById("div-gestion-usuarios");
+    if (avisoNoAdmin && divGestionUsuarios) {
+        avisoNoAdmin.classList.toggle("d-none", esAdmin);
+        divGestionUsuarios.classList.toggle("d-none", !esAdmin);
+    }
+
+    const estado = document.getElementById("estado-sesion");
+    if (estado) {
+        if (token && rol) {
+            estado.textContent = `Sesión iniciada como ${getUsuario()} (${rol}).`;
+        } else {
+            estado.textContent = "No has iniciado sesión.";
+        }
+    }
+    const puedeVerPrestamos = rol === "admin" || rol === "operador";
+    if (divAgregarPrestamo) {
+        divAgregarPrestamo.classList.remove("d-none");
+    }
+    if (divTodosPrestamos) {
+        divTodosPrestamos.classList.toggle("d-none", !puedeVerPrestamos);
+    }
 }
 
 async function apiFetch(endpoint, options = {}) {
@@ -169,7 +177,7 @@ async function cargarLibros() {
 async function cargarLibroEnFormulario(id) {
     const { ok, data } = await apiFetch(`/api/libros/${id}`);
     if (!ok) {
-        alert(data.Error || data.error || "No se encontró el libro");
+        mostrarAviso(data.error || data.Error || data.msg || "No se encontro el libro", "danger");
         return;
     }
     document.getElementById("buscar-libro-id").value = data.id;
@@ -182,7 +190,7 @@ async function cargarLibroEnFormulario(id) {
 async function eliminarLibroPorId(id) {
     const { ok, data } = await apiFetch(`/api/libros/${id}`, { method: "DELETE" });
     if (!ok) {
-        alert(data.error || data.msg || "No se pudo eliminar el libro");
+        mostrarAviso(data.error || data.Error || data.msg || "No se pudo eliminar el libro", "danger");
         return;
     }
     if (document.getElementById("buscar-libro-id").value == id) {
@@ -211,7 +219,7 @@ function initLibros() {
             body: JSON.stringify(payload)
         });
         if (!ok) {
-            alert(data.error || data.msg || "Error al guardar libro");
+            mostrarAviso(data.error || data.Error || data.msg || "Error al guardar libro", "danger");
             return;
         }
         formAdd.reset();
@@ -236,7 +244,7 @@ function initLibros() {
             body: JSON.stringify(payload)
         });
         if (!ok) {
-            alert(data.error || data.msg || "Error al modificar libro");
+            mostrarAviso(data.error || data.Error || data.msg || "Error al modificar libro", "danger");
             return;
         }
         cargarLibros();
@@ -249,50 +257,50 @@ function initLibros() {
 }
 
 async function cargarPrestamos() {
-  const tbody = document.getElementById("tabla-prestamos");
-  if (!tbody) return;
-  if (!getToken()) {
-    tbody.innerHTML = "";
-    return;
-  }
-  const rol = getRol();
-  const { ok, data } = await apiFetch("/api/prestamos");
-  if (!ok) {
-    tbody.innerHTML = "";
-    return;
-  }
-  tbody.innerHTML = "";
-  data.forEach((p) => {
-    const tr = document.createElement("tr");
-    const badgeClass = p.estado === "devuelto" ? "bg-success" : "bg-warning text-dark";
-    let acciones = `<span class="text-muted small">-</span>`;
-    if (rol === "admin" || rol === "operador") {
-      const btnDevolver = p.estado === "pendiente"
-        ? `<button class="btn btn-sm btn-primary me-1" onclick="devolverPrestamoPorId(${p.id})">Devolver</button>`
-        : "";
-      const btnEditar = `<button class="btn btn-sm btn-warning me-1" onclick="cargarPrestamoEnFormulario(${p.id})">Editar</button>`;
-      const btnEliminar = rol === "admin"
-        ? `<button class="btn btn-sm btn-danger" onclick="eliminarPrestamoPorId(${p.id})">Eliminar</button>`
-        : "";
-      acciones = `${btnDevolver}${btnEditar}${btnEliminar}`;
+    const tbody = document.getElementById("tabla-prestamos");
+    if (!tbody) return;
+    const rol = getRol();
+    if (!getToken() || (rol !== "admin" && rol !== "operador")) {
+        tbody.innerHTML = "";
+        return;
     }
-    tr.innerHTML = `
+    const { ok, data } = await apiFetch("/api/prestamos");
+    if (!ok) {
+        tbody.innerHTML = "";
+        return;
+    }
+    tbody.innerHTML = "";
+    data.forEach((p) => {
+        const tr = document.createElement("tr");
+        const badgeClass = p.estado === "devuelto" ? "bg-success" : "bg-warning text-dark";
+        let acciones = `<span class="text-muted small">-</span>`;
+        if (rol === "admin" || rol === "operador") {
+            const btnDevolver = p.estado === "pendiente"
+                ? `<button class="btn btn-sm btn-primary me-1" onclick="devolverPrestamoPorId(${p.id})">Devolver</button>`
+                : "";
+            const btnEditar = `<button class="btn btn-sm btn-warning me-1" onclick="cargarPrestamoEnFormulario(${p.id})">Editar</button>`;
+            const btnEliminar = rol === "admin"
+                ? `<button class="btn btn-sm btn-danger" onclick="eliminarPrestamoPorId(${p.id})">Eliminar</button>`
+                : "";
+            acciones = `${btnDevolver}${btnEditar}${btnEliminar}`;
+        }
+        tr.innerHTML = `
       <td>${p.id}</td>
-      <td>${p.libro_id}</td>
+      <td>${p.libro_titulo}</td>
       <td>${p.estudiante}</td>
       <td>${formatearFechaTexto(p.fecha_prestamo)}</td>
       <td><span class="badge ${badgeClass}">${p.estado}</span></td>
       <td>${formatearFechaTexto(p.fecha_devolucion)}</td>
       <td>${acciones}</td>
     `;
-    tbody.appendChild(tr);
-  });
+        tbody.appendChild(tr);
+    });
 }
 
 async function cargarPrestamoEnFormulario(id) {
     const { ok, data } = await apiFetch(`/api/prestamos/${id}`);
     if (!ok) {
-        alert(data.Error || data.error || "No se encontró el préstamo");
+        mostrarAviso(data.error || data.Error || data.msg || "No se encontro el prestamo", "danger");
         return;
     }
     document.getElementById("buscar-prestamo-id").value = data.id;
@@ -307,36 +315,89 @@ async function cargarPrestamoEnFormulario(id) {
 async function devolverPrestamoPorId(id) {
     const { ok, data } = await apiFetch(`/api/prestamos/${id}/devolver`, { method: "PUT" });
     if (!ok) {
-        alert(data.error || data.msg || "No se pudo devolver el préstamo");
+        mostrarAviso(data.error || data.Error || data.msg || "No se pudo devolver el prestamo", "danger");
         return;
     }
+    await cargarSelectorLibros();
     cargarPrestamos();
 }
 
 async function eliminarPrestamoPorId(id) {
     const { ok, data } = await apiFetch(`/api/prestamos/${id}`, { method: "DELETE" });
     if (!ok) {
-        alert(data.error || data.msg || "No se pudo eliminar el préstamo");
+        mostrarAviso(data.error || data.Error || data.msg || "No se pudo eliminar el prestamo", "danger");
         return;
     }
     if (document.getElementById("buscar-prestamo-id").value == id) {
         document.getElementById("form-editar-prestamo").classList.add("d-none");
     }
+    await cargarSelectorLibros();
     cargarPrestamos();
+}
+
+async function cargarSelectorLibros() {
+    const select = document.getElementById("add-libro-id");
+    if (!select) return;
+    const { ok, data } = await apiFetch("/api/libros");
+    if (!ok) return;
+    librosCache = Array.isArray(data) ? data : [];
+    select.innerHTML = `<option value="">Elige un libro</option>`;
+    librosCache.forEach((libro) => {
+        const option = document.createElement("option");
+        option.value = libro.id;
+        option.textContent = `${libro.titulo} (Stock: ${libro.stock})`;
+        option.disabled = Number(libro.stock) <= 0;
+        select.appendChild(option);
+    });
+    actualizarInfoStock();
+}
+
+function actualizarInfoStock() {
+    const select = document.getElementById("add-libro-id");
+    const info = document.getElementById("info-stock-libro");
+    const btn = document.getElementById("btn-registrar-prestamo");
+    if (!select || !info || !btn) return;
+
+    const libro = librosCache.find((l) => String(l.id) === String(select.value));
+    if (!libro) {
+        info.textContent = "Selecciona un libro para ver su stock.";
+        btn.disabled = false;
+        return;
+    }
+
+    if (Number(libro.stock) > 0) {
+        info.textContent = `Stock disponible: ${libro.stock}`;
+        btn.disabled = false;
+    } else {
+        info.textContent = "Sin stock disponible (0)";
+        btn.disabled = true;
+    }
 }
 
 function initPrestamos() {
     const formAdd = document.getElementById("form-agregar-prestamo");
     if (!formAdd) return;
 
+    cargarSelectorLibros();
     cargarPrestamos();
 
-    document.getElementById("btn-refrescar-prestamos").addEventListener("click", cargarPrestamos);
+    document.getElementById("add-libro-id").addEventListener("change", actualizarInfoStock);
+
+    document.getElementById("btn-refrescar-prestamos").addEventListener("click", () => {
+        cargarSelectorLibros();
+        cargarPrestamos();
+    });
 
     formAdd.addEventListener("submit", async (e) => {
         e.preventDefault();
+        const libroId = parseInt(document.getElementById("add-libro-id").value, 10);
+        const libro = librosCache.find((l) => l.id === libroId);
+        if (!libro || Number(libro.stock) <= 0) {
+            mostrarAviso("El libro no tiene stock disponible", "info");
+            return;
+        }
         const payload = {
-            libro_id: parseInt(document.getElementById("add-libro-id").value, 10),
+            libro_id: libroId,
             estudiante: document.getElementById("add-estudiante").value.trim()
         };
         const { ok, data } = await apiFetch("/api/prestamos", {
@@ -344,10 +405,11 @@ function initPrestamos() {
             body: JSON.stringify(payload)
         });
         if (!ok) {
-            alert(data.error || data.msg || "Error al registrar préstamo");
+            mostrarAviso(data.error || data.Error || data.msg || "Error al registrar préstamo", "danger");
             return;
         }
         formAdd.reset();
+        await cargarSelectorLibros();
         cargarPrestamos();
     });
 
@@ -372,9 +434,10 @@ function initPrestamos() {
             body: JSON.stringify(payload)
         });
         if (!ok) {
-            alert(data.error || data.msg || "Error al modificar préstamo");
+            mostrarAviso(data.error || data.Error || data.msg || "Error al modificar préstamo", "danger");
             return;
         }
+        await cargarSelectorLibros();
         cargarPrestamos();
     });
 
@@ -419,7 +482,7 @@ function initInicio() {
             body: JSON.stringify(payload)
         });
         if (!ok) {
-            alert(data.error || "Error al iniciar sesión");
+            mostrarAviso(data.error || data.Error || data.msg || "Error al iniciar sesión", "danger");
             return;
         }
         setSesion(data.access_token, data.username, data.rol);
@@ -443,10 +506,10 @@ function initUsuarios() {
             body: JSON.stringify(payload)
         });
         if (!ok) {
-            alert(data.error || "Error al registrar usuario");
+            mostrarAviso(data.error || data.Error || data.msg || "Error al registrar usuario", "danger");
             return;
         }
-        alert("Usuario registrado");
+        mostrarAviso("Usuario registrado", "success");
         formReg.reset();
     });
 }

@@ -185,20 +185,29 @@ def eliminar_libro(id):
 
 
 @app.route('/api/prestamos', methods=['GET'])
-@jwt_required()
+@roles_requeridos('admin', 'operador')
 def listar_prestamos():
     cursor = mysql.connection.cursor()
-    cursor.execute("SELECT * FROM prestamos")
+    cursor.execute("""
+        SELECT p.*, l.titulo AS libro_titulo
+        FROM prestamos p
+        JOIN libros l ON p.libro_id = l.id
+    """)
     prestamos = cursor.fetchall()
     cursor.close()
     return jsonify(prestamos)
 
 
 @app.route('/api/prestamos/<int:id>', methods=['GET'])
-@jwt_required()
+@roles_requeridos('admin', 'operador')
 def listar_prestamo(id):
     cursor = mysql.connection.cursor()
-    cursor.execute("SELECT * FROM prestamos WHERE id = %s", (id,))
+    cursor.execute("""
+        SELECT p.*, l.titulo AS libro_titulo
+        FROM prestamos p
+        JOIN libros l ON p.libro_id = l.id
+        WHERE p.id = %s
+    """, (id,))
     prestamo = cursor.fetchone()
     cursor.close()
     if prestamo is None:
